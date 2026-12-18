@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERRAdex — Soil Telemetry & Crop Suitability</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="page-wrapper">
+    <!-- Top Utility Bar -->
+    <nav class="top-bar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-name">TERRAdex</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">Agronomic Decision Engine</span>
+      </div>
+      <div class="system-status">
+        <span class="status-dot"></span>
+        <span>TF-Keras MLP v2.1 Ready</span>
+      </div>
+    </nav>
+
+    <!-- Editorial Header + Quick Presets -->
+    <header class="hero-header">
+      <div class="hero-text">
+        <h1>Crop &amp; Season Suitability</h1>
+        <p>Multi-class neural classification across 22 cultivars using soil macronutrients, pH balance, and regional micro-climate telemetry.</p>
+      </div>
+
+      <div class="preset-bar">
+        <span class="preset-label">Sample Field Profiles:</span>
+        <button type="button" class="preset-chip" data-preset="monsoon_rice">Monsoon Alluvial (Paddy)</button>
+        <button type="button" class="preset-chip" data-preset="deccan_cotton">Deccan Black Soil</button>
+        <button type="button" class="preset-chip" data-preset="winter_rabi">Dry Winter Loam</button>
+        <button type="button" class="preset-chip" data-preset="highland_coffee">Laterite Hill Slope</button>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Workbench -->
+    <main class="workbench">
+      <!-- LEFT: SPECIMEN INPUT FORM -->
+      <section class="panel input-panel">
+        <div class="panel-header">
+          <span class="step-index">01</span>
+          <h2>Field Sample Parameters</h2>
+        </div>
+
+        <form id="cropForm">
+          <!-- Soil Type -->
+          <div class="field-block">
+            <label for="soil_type">Soil Taxonomy / Horizon Type</label>
+            <div class="select-wrapper">
+              <select id="soil_type" name="soil_type" required>
+                <option value="Alluvial">Alluvial (Riverine Silt &amp; Loam)</option>
+                <option value="Black">Black Cotton (Vertisol / Regur)</option>
+                <option value="Clay">Heavy Clay (High Water Retention)</option>
+                <option value="Loamy" selected>Balanced Loam (Sand-Silt-Clay)</option>
+                <option value="Red">Red &amp; Laterite (Iron-Rich)</option>
+                <option value="Sandy">Sandy (High Drainage)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- NPK Macronutrients -->
+          <div class="field-group-header">
+            <span>Macronutrient Profile</span>
+            <span class="unit-tag">kg / hectare</span>
+          </div>
+          <div class="grid-3">
+            <div class="field-block">
+              <label for="N">Nitrogen (N)</label>
+              <input type="number" id="N" min="0" max="200" step="1" value="85" required />
+            </div>
+            <div class="field-block">
+              <label for="P">Phosphorus (P)</label>
+              <input type="number" id="P" min="0" max="200" step="1" value="45" required />
+            </div>
+            <div class="field-block">
+              <label for="K">Potassium (K)</label>
+              <input type="number" id="K" min="0" max="250" step="1" value="40" required />
+            </div>
+          </div>
+
+          <!-- Soil pH Scale -->
+          <div class="field-block ph-block">
+            <div class="ph-header">
+              <label for="ph">Soil Acidity / Alkalinity</label>
+              <div class="ph-readout">
+                <span id="phCategory" class="ph-zone">Slightly Acidic</span>
+                <span id="phValue" class="mono-pill">pH 6.5</span>
+              </div>
+            </div>
+            <input type="range" id="ph" min="3.5" max="9.5" step="0.1" value="6.5" />
+            <div class="ph-ticks">
+              <span>3.5 Acidic</span>
+              <span>7.0 Neutral</span>
+              <span>9.5 Alkaline</span>
+            </div>
+          </div>
+
+          <!-- Climate Telemetry -->
+          <div class="field-group-header">
+            <span>Seasonal Climate Telemetry</span>
+            <span class="unit-tag">Local Avg</span>
+          </div>
+          <div class="grid-3">
+            <div class="field-block">
+              <label for="temperature">Temp (°C)</label>
+              <input type="number" id="temperature" min="0" max="55" step="0.1" value="25.0" required />
+            </div>
+            <div class="field-block">
+              <label for="humidity">Humidity (%)</label>
+              <input type="number" id="humidity" min="0" max="100" step="0.1" value="80.0" required />
+            </div>
+            <div class="field-block">
+              <label for="rainfall">Rainfall (mm)</label>
+              <input type="number" id="rainfall" min="0" max="500" step="0.5" value="200.0" required />
+            </div>
+          </div>
+
+          <button type="submit" id="predictBtn" class="submit-btn">
+            <span>Run Agronomic Classification</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </form>
+      </section>
+
+      <!-- RIGHT: DIAGNOSTIC OUTPUT -->
+      <section class="panel output-panel">
+        <div class="panel-header">
+          <span class="step-index">02</span>
+          <h2>Classification &amp; Season Output</h2>
+          <span id="latencyBadge" class="latency-tag hidden"></span>
+        </div>
+
+        <!-- Initial Placeholder -->
+        <div class="placeholder-view" id="emptyState">
+          <div class="grid-pattern"></div>
+          <div class="placeholder-content">
+            <p class="placeholder-title">Awaiting Soil Telemetry</p>
+            <p class="placeholder-desc">Select a regional preset above or input custom laboratory NPK values to compute softmax probabilities across 22 crops.</p>
+          </div>
+        </div>
+
+        <!-- Results View -->
+        <div class="results-view hidden" id="resultsContainer">
+          <div class="specimen-card">
+            <div class="specimen-top">
+              <span class="season-pill" id="bestSeason">Kharif (Monsoon)</span>
+              <span class="probability-readout" id="bestConfidence">98.4%</span>
+            </div>
+            <div class="specimen-body">
+              <span class="specimen-label">Primary Recommended Cultivar</span>
+              <h3 id="bestCropName">Rice</h3>
+              <p id="bestCropNotes" class="specimen-notes"></p>
+            </div>
+            <div class="specimen-summary" id="inputSummaryStrip"></div>
+          </div>
+
+          <div class="distribution-section">
+            <div class="dist-header">
+              <h4>Softmax Probability Distribution (Top 5)</h4>
+              <span>Confidence</span>
+            </div>
+            <div id="barsContainer" class="dist-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Engineering Footer -->
+    <footer class="app-footer">
+      <span>Architecture: 8-Feature StandardScaler + OneHotEncoder &rarr; Dense(256-128-64)</span>
+      <span>22 Cultivars &bull; Stratified Cross-Validation</span>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
