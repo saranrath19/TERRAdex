@@ -1,8 +1,7 @@
-tensorflow>=2.15.0
-pandas
+flask
+gunicorn
 numpy
+pandas
 scikit-learn
 joblib
-flask
-flask-cors
-gunicorn
+ai-edge-litert
