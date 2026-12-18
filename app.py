@@ -1,15 +1,17 @@
 import joblib
 import numpy as np
 import pandas as pd
-import tensorflow as tf
+from ai_edge_litert.interpreter import Interpreter
 from flask import Flask, jsonify, render_template, request
 from flask_cors import CORS
 
 app = Flask(__name__)
 CORS(app)
 
-# Load TensorFlow model and preprocessors once on server start
-model = tf.keras.models.load_model('artifacts/best_crop_model.keras')
+interpreter = Interpreter(model_path='artifacts/best_crop_model.tflite')
+interpreter.allocate_tensors()
+input_details = interpreter.get_input_details()
+output_details = interpreter.get_output_details()
 preprocessor = joblib.load('artifacts/preprocessor.pkl')
 label_encoder = joblib.load('artifacts/label_encoder.pkl')
 
@@ -61,7 +63,12 @@ def predict():
 
         # Preprocess and predict
         processed = preprocessor.transform(input_df)
-        probabilities = model.predict(processed, verbose=0)[0]
+        input_data = processed.astype(np.float32)
+        if hasattr(input_data, "toarray"):
+            input_data = input_data.toarray()
+        interpreter.set_tensor(input_details[0]["index"], input_data)
+        interpreter.invoke()
+        probabilities = interpreter.get_tensor(output_details[0]["index"])[0]
 
         # Extract top 5 predictions
         top_indices = np.argsort(probabilities)[::-1][:5]
